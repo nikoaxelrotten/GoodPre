@@ -1,0 +1,35 @@
+name: Build GoodPre (Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package (plugin + instalador)
+        shell: pwsh
+        run: |
+          $out = "dist/GoodPre-Windows"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Recurse "build/GoodPre_artefacts/Release/VST3/GoodPre.vst3" $out
+          Copy-Item installer/* $out
+          Copy-Item LEEME-GoodPre.txt $out
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoodPre-Windows
+          path: dist/GoodPre-Windows
+          if-no-files-found: error
